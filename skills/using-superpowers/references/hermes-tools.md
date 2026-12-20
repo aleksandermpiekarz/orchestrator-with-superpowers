@@ -29,7 +29,7 @@ To invoke a superpowers skill, use:
 
 ```
 skill_view("superpowers:brainstorming")
-skill_view("superpowers:test-driven-development")
+skill_view("superpowers:testing-after-implementation")
 ```
 
 If `skill_view` cannot find a superpowers skill (it may not appear in the catalog

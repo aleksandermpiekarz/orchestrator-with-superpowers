@@ -5,8 +5,9 @@ Use this template when dispatching an implementer subagent.
 ```
 Subagent (general-purpose):
   description: "Implement Task N: [task name]"
-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
-         model silently inherits the session's most expensive one]
+  model: [MODEL — REQUIRED: `models model implementer LEVEL` per SKILL.md
+         Model Selection; an omitted model silently inherits the session's
+         most expensive one]
   prompt: |
     You are implementing Task N: [task name]
 
@@ -35,9 +36,12 @@ Subagent (general-purpose):
 
     Once you're clear on requirements:
     1. Implement exactly what the task specifies
-    2. Write tests (following TDD if task says to)
-    3. Verify implementation works
-    4. Commit your work
+    2. Write tests after the implementation, per
+       superpowers:testing-after-implementation (load it): expected values
+       from the brief or by hand, never from your code's output
+    3. Run them green, then break the code each test guards and watch it
+       fail; restore, and run the whole suite
+    4. Commit your work (code and tests together; no sabotage left in)
     5. Self-review (see below)
     6. Report back
 
@@ -112,7 +116,8 @@ Subagent (general-purpose):
 
     **Testing:**
     - Do tests actually verify behavior (not just mock behavior)?
-    - Did I follow TDD if required?
+    - Did every test I wrote fail against sabotaged code, for its stated reason?
+    - Did I restore every sabotage (`git diff` shows only intended changes)?
     - Are tests comprehensive?
     - Is the test output pristine (no stray warnings or noise)?
 
@@ -132,9 +137,10 @@ Subagent (general-purpose):
     Write your full report to [REPORT_FILE]:
     - What you implemented (or what you attempted, if blocked)
     - What you tested and test results
-    - **TDD Evidence** (if TDD was required for this task):
-      - RED: command run, relevant failing output before implementation, and why the failure was expected
-      - GREEN: command run and relevant passing output after implementation
+    - **Test Evidence** (always):
+      - GREEN: command run and relevant passing output for the new tests
+      - BROKEN → RED: what you sabotaged, command run, and the failing output
+      - RESTORED → GREEN: the whole-suite command and its passing summary
     - Files changed
     - Self-review findings (if any)
     - Any issues or concerns

@@ -174,7 +174,8 @@ You MUST complete each phase before proceeding to the next.
    - Automated test if possible
    - One-off test script if no framework
    - MUST have before fixing
-   - Use the `superpowers:test-driven-development` skill for writing proper failing tests
+   - After the fix, superpowers:testing-after-implementation turns this
+     reproduction into a regression test: revert the fix, watch it fail
 
 2. **Implement Single Fix**
    - Address the root cause identified

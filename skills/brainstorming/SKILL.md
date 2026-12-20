@@ -41,8 +41,8 @@ Message).
 
 If the whole change fits in a message (the actual lines you'd add or
 edit, a fix or a tweak), showing it is the design. Show the change, say
-why this way, and ask for their yes. With their yes, make it, test-first
-where there's behavior to test. There's no design doc and no plan for a
+why this way, and ask for their yes. With their yes, make it, then test it
+where there's behavior to test (superpowers:testing-after-implementation). There's no design doc and no plan for a
 change you showed whole.
 
 Two things aren't implementing: a spike they said yes to (see Spike to
@@ -55,7 +55,10 @@ In an existing project, or when they've given you context (a spec, a plan,
 a handoff, files they pointed at, earlier conversation), dig in before your
 first message. Read what they referred to and the code or material it
 connects to, and keep reading until you can explain how the relevant
-parts work today and what this change would touch. Never ask what the
+parts work today and what this change would touch. When that means
+reading many files, dispatch an `explorer` (model resolved with
+superpowers:orchestrating-models) to map it and bring back the answer, not
+the file dumps. Never ask what the
 project or their context already answers, or reopen what they've
 already decided.
 

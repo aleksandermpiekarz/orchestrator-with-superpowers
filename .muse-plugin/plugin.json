@@ -3,7 +3,7 @@
   "name": "superpowers",
   "displayName": "Superpowers",
   "version": "7.1.0",
-  "description": "Core skills library for Muse: TDD, debugging, collaboration patterns, and proven techniques",
+  "description": "Core skills library for Muse: model orchestration, test-after testing, debugging, collaboration patterns, and proven techniques",
   "compat": {
     "source": "native",
     "manifestDir": ".muse-plugin"
@@ -31,6 +31,10 @@
         "path": "skills/finishing-a-development-branch/SKILL.md"
       },
       {
+        "id": "orchestrating-models",
+        "path": "skills/orchestrating-models/SKILL.md"
+      },
+      {
         "id": "receiving-code-review",
         "path": "skills/receiving-code-review/SKILL.md"
       },
@@ -47,8 +51,8 @@
         "path": "skills/systematic-debugging/SKILL.md"
       },
       {
-        "id": "test-driven-development",
-        "path": "skills/test-driven-development/SKILL.md"
+        "id": "testing-after-implementation",
+        "path": "skills/testing-after-implementation/SKILL.md"
       },
       {
         "id": "using-git-worktrees",

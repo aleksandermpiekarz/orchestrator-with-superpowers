@@ -76,6 +76,21 @@ Subagent (general-purpose): "Fix tool-approval-race-conditions.test.ts failures"
 
 Multiple dispatch calls in one response = parallel execution. One per response = sequential.
 
+Give every dispatch an explicit model from superpowers:orchestrating-models:
+`explorer` for read-only investigation, the `implementer` level for agents
+that change code (ask your human partner per that skill if it's `ask`).
+On Claude Code, dispatch the role's agent type (`superpowers:explorer`,
+`superpowers:implementer`) instead of `general-purpose`.
+
+**File ownership** for agents that change code:
+1. **One owner per file.** Each brief lists the files that agent may touch;
+   no file appears in two briefs.
+2. **Shared files are yours.** If several agents need a change to one file,
+   you make those changes yourself, one after another, after they return.
+3. **Contracts before dispatch.** Where agents' work meets (types, APIs),
+   state the contract in each brief; agents report a contract that looks
+   wrong instead of changing it.
+
 ### 4. Review and Integrate
 
 When agents return:

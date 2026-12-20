@@ -20,7 +20,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # A backticked invocation whose path is relative: optional "bash ", then an
 # optional ../<skill>/ prefix, then scripts/<helper>. Absolute paths ($S/...,
 # /...) don't match.
-invocation='`(bash )?(\.\./[a-z-]+/)?scripts/(sdd-workspace|task-brief|review-package|task-start|task-done)'
+invocation='`(bash )?(\.\./[a-z-]+/)?scripts/(sdd-workspace|task-brief|review-package|task-start|task-done|models)'
 phrase='by its absolute path'
 
 failed=0
