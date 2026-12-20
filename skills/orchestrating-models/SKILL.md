@@ -14,14 +14,17 @@ partner chooses how much power writes their code.
 
 ## Roles
 
-| Role | The seat | Default level |
-|------|----------|---------------|
-| `explorer` | Read-only: find files, map how code works today, answer "where is X / what calls Y". Never edits. | 1 |
-| `tech-lead` | Design docs, implementation plans, plan-conflict rulings, architecture calls. | 3 |
-| `implementer` | Writes the code for one plan task, then its tests. | **ask** |
-| `test-writer` | Writes tests after implementation when that is dispatched as its own seat. Follows the implementer's level unless configured. | = implementer |
-| `reviewer` | Per-task spec + quality review. | 2 |
-| `final-reviewer` | Whole-branch review before merge. | 3 |
+| Role | The seat | Default level | Claude Code agent |
+|------|----------|---------------|-------------------|
+| `explorer` | Read-only: find files, map how code works today, answer "where is X / what calls Y". Never edits. | 1 | `superpowers:explorer` |
+| `tech-lead` | Design docs, implementation plans, plan-conflict rulings, architecture calls. | 3 | `superpowers:tech-lead` |
+| `implementer` | Writes the code for one plan task, then its tests. | **ask** | `superpowers:implementer` |
+| `test-writer` | Writes tests after implementation when that is dispatched as its own seat. Follows the implementer's level unless configured. | = implementer | `superpowers:implementer` |
+| `reviewer` | Per-task spec + quality review. Read-only. | 2 | `superpowers:reviewer` |
+| `final-reviewer` | Whole-branch review before merge. Read-only. | 3 | `superpowers:final-reviewer` |
+
+The pattern is **planning → execution → review**: a strong seat plans, the
+level your human partner picked builds, a separate seat checks.
 
 Levels by default: **1 = haiku, 2 = sonnet, 3 = opus**. Your human partner
 may have changed any of this — which is why you always resolve.
@@ -49,6 +52,29 @@ expensive one — and silently defeats the whole configuration.
 Without bash, read `models.conf` beside this file and then, if they exist,
 `~/.config/superpowers/models.conf` and `<repo-root>/.superpowers-models.conf`;
 later files win key by key.
+
+### Agent types
+
+On Claude Code this plugin ships one agent per role in `agents/`. Dispatch
+the role's agent type instead of `general-purpose` and still pass the
+resolved model: the explicit model wins over the agent's frontmatter.
+What the agent adds is the seat's discipline and tool limits: explorer,
+reviewer, and final-reviewer cannot edit files. Its frontmatter model
+(explorer haiku, tech-lead and final-reviewer opus, reviewer sonnet,
+implementer `inherit`) is only the fallback for a dispatch that forgot
+the model; it does not follow your partner's level remapping.
+
+| You need to | Use |
+|-------------|-----|
+| Read widely, change nothing | `explorer` — never for implementation |
+| Plan, decompose, rule on a conflict | `tech-lead` — never for coding |
+| Write or change code and tests | `implementer` |
+| Check one task | `reviewer` — never one that can edit |
+| Check the whole branch | `final-reviewer` |
+
+Other harnesses have no plugin agents: use the skill's
+`Subagent (general-purpose):` template with the resolved model, and map
+level names to that harness's models in your config.
 
 ### Where your human partner configures it
 
@@ -104,9 +130,11 @@ Recommend from the plan, not from habit:
 | Signal in the task | Level |
 |--------------------|-------|
 | The plan text holds the complete code; transcription plus tests | 1 |
-| 1–2 files, full spec, mechanical change | 1 |
+| 1–2 files, full spec, mechanical change; tests following established patterns | 1 |
 | Several files with integration concerns, prose spec, debugging | 2 |
-| Design judgment, broad codebase understanding, subtle concurrency or security | 3 |
+| Technology choices, non-trivial architecture inside the task | 2 |
+| Design judgment, broad codebase understanding, subtle concurrency, security-critical or production-critical code | 3 |
+| Multi-hour autonomous work that level 3 has already failed (only if your partner configured a level 4) | 4 |
 
 For a whole-plan number, recommend the level most tasks need; if one or
 two tasks need more, say so and offer auto. Cheapest models routinely take
@@ -157,7 +185,13 @@ it per the executing skill. Record every escalation in the ledger:
 
 ## Credit
 
-Levels, the tier plan, failure triage, and the per-unit dispatch cap are
-adapted from [midego1/claude-orchestrate](https://github.com/midego1/claude-orchestrate)
-(MIT). Configuration, roles, and the coding-level question are this
-fork's.
+Built on [wshobson/agents](https://github.com/wshobson/agents) (MIT,
+(c) 2024 Seth Hobson): the per-agent model convention (`haiku` / `sonnet` /
+`opus` / `inherit`), the model selection criteria behind the
+recommendation table, the planning → execution pattern, the agent-type
+selection matrix, and the agent definitions in `agents/` (adapted from its
+agent-teams plugin; license in `agents/LICENSE-wshobson-agents.txt`). The
+failure triage and per-task dispatch cap follow
+[midego1/claude-orchestrate](https://github.com/midego1/claude-orchestrate)
+(MIT). Layered configuration, the role → level → model indirection, and the
+coding-level question are this fork's.

@@ -14,7 +14,8 @@ Write implementation plans for an engineer who has not seen this codebase or thi
 **Who writes it:** planning is a `tech-lead` job. Use
 superpowers:orchestrating-models: if your session's model is below the
 tech-lead level and you can dispatch subagents, dispatch a tech-lead
-subagent (its model resolved, passed explicitly) to write the plan from the
+subagent (on Claude Code the `superpowers:tech-lead` agent; its model
+resolved, passed explicitly) to write the plan from the
 approved spec with this skill, then run the Self-Review below yourself. Wide
 code reading the plan needs goes to an `explorer`.
 

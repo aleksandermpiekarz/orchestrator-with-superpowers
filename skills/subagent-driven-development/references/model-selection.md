@@ -25,6 +25,15 @@ partner's configured roles and levels — never from taste or memory.
   the highest configured level. Triage first, per orchestrating-models'
   Escalation table: only capability failures go up a level.
 
+**Agent types (Claude Code):** dispatch each seat as this plugin's role
+agent: `superpowers:implementer` for implementers and fix rounds,
+`superpowers:reviewer` for task reviewers and re-reviewers,
+`superpowers:final-reviewer` for the final review, `superpowers:explorer`
+for code reading. The prompt templates still say `general-purpose`, which
+is the fallback on harnesses without plugin agents. The role agents carry
+the seat's tool limits (reviewers cannot edit) and file-ownership rules;
+the template's prompt is still the whole brief.
+
 **Always specify the model explicitly when dispatching a subagent.** An
 omitted model inherits your session's model — often the most capable and
 most expensive — which silently defeats your human partner's configuration.

@@ -6,6 +6,18 @@ one place Claude Code can run a plan cheaper than the skills' default
 shape. It is opt-in by your human partner and changes nothing the skills
 require.
 
+## Role agents
+
+This plugin ships one subagent per orchestration role in `agents/`:
+`superpowers:explorer`, `superpowers:tech-lead`, `superpowers:implementer`,
+`superpowers:reviewer`, `superpowers:final-reviewer` (adapted from
+wshobson/agents). Where a skill's template says
+`Subagent (general-purpose):`, dispatch the role's agent instead and still
+pass the model superpowers:orchestrating-models resolves: the `model`
+parameter overrides the agent's frontmatter. If the agents are not listed
+(the plugin was installed without them), `general-purpose` works the same,
+minus the tool limits.
+
 ## Cheaper orchestration for subagent-driven development
 
 The controller session is the most expensive seat in a

@@ -360,8 +360,17 @@ ask.coding = per-plan       # per-plan | per-task | never
 ```
 
 `skills/orchestrating-models/scripts/models show` prints the resolved
-table. The orchestration approach is adapted from
-[midego1/claude-orchestrate](https://github.com/midego1/claude-orchestrate) (MIT).
+table.
+
+On Claude Code each role is also a real subagent in `agents/`
+(`superpowers:explorer`, `superpowers:tech-lead`, `superpowers:implementer`,
+`superpowers:reviewer`, `superpowers:final-reviewer`): the read-only seats
+cannot edit files, and the configured model is passed on every dispatch.
+
+The orchestration is built on [wshobson/agents](https://github.com/wshobson/agents)
+(MIT): per-agent model tiers, model selection criteria, the planning →
+execution pattern, and the role agents adapted from its agent-teams plugin.
+Failure triage follows [midego1/claude-orchestrate](https://github.com/midego1/claude-orchestrate) (MIT).
 
 ## Community
 

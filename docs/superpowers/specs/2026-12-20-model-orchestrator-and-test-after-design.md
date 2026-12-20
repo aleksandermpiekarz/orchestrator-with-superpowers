@@ -26,14 +26,25 @@ are not accepted there).
   test-after honest: **a test must be seen failing against a deliberately
   broken implementation** (a manual mutation check). The existing
   `writing-good-tests.md` reference moves into the new skill.
-- **Orchestrator:** `midego1/claude-orchestrate` (MIT) is the base. Ideas
-  taken: numbered capability tiers, a visible tier plan before dispatch,
-  failure triage where only capability failures escalate, a hard dispatch
-  cap per unit. Not taken: hardcoded models in agent frontmatter (we need
-  configurable tiers), Python/bash CLI daemon, hooks (Superpowers is
-  zero-dependency). `Zihao-Wu06/claude-code-orchestrate` was rejected as a
-  base (CC BY-NC); `jdogresorg/claude-model-router` rejected (rewrites
-  `~/.claude/CLAUDE.md`, needs an API key).
+- **Orchestrator (revised):** the base is `wshobson/agents` (MIT, ~44k
+  stars, a Claude Code plugin in the same shape as Superpowers), chosen by
+  your human partner over a small first pick. Taken: real subagent
+  definitions with a `model:` alias per agent (`haiku`/`sonnet`/`opus`,
+  `inherit` = chosen at runtime), its model selection criteria, the
+  planning → execution pattern (strong model plans, cheaper builds, separate
+  review), the agent-type selection matrix, file-ownership rules for
+  parallel implementers, Verified / Not verified reporting, and the harness
+  model mapping (as config examples). The role agents in `agents/` are
+  adapted from its agent-teams plugin. Not taken: its ~200 domain agents,
+  Python adapter tooling, Agent Teams lifecycle (experimental, Claude-only).
+  Frontmatter models are static, so they are only a fallback: the
+  orchestrator still passes the configured model explicitly.
+  Kept from the first pick, `midego1/claude-orchestrate` (MIT): failure
+  triage where only capability failures escalate, and a per-task dispatch
+  cap. Rejected: `ruvnet/ruflo` (npm runtime, breaks zero-dependency),
+  `oh-my-openagent` (Sustainable Use License), Roo Code (archived),
+  `Zihao-Wu06/claude-code-orchestrate` (CC BY-NC),
+  `jdogresorg/claude-model-router` (rewrites `~/.claude/CLAUDE.md`).
 
 ## Design
 

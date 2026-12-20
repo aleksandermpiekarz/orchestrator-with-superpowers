@@ -32,7 +32,8 @@ HEAD_SHA=$(git rev-parse HEAD)
 
 **2. Dispatch code reviewer subagent:**
 
-Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md](code-reviewer.md).
+Dispatch a `general-purpose` subagent (on Claude Code: `superpowers:final-reviewer`
+or `superpowers:reviewer`, which cannot edit files), filling the template at [code-reviewer.md](code-reviewer.md).
 Its model comes from superpowers:orchestrating-models: `final-reviewer` for
 a merge or whole-feature review, `reviewer` for a smaller checkpoint. Pass it
 explicitly.
