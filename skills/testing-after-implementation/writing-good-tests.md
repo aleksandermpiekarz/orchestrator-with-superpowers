@@ -13,9 +13,11 @@ here:
 2. Every test exercises the real thing
 ```
 
-Strict TDD produces both naturally: a test written first and watched
-failing against real code has already proven it can fail, and only earns
-a mock when the real dependency proves slow or external.
+Tests written after the code drift toward neither: they mirror what the
+code does and lean on mocks to get green fast. The BREAK step of
+superpowers:testing-after-implementation is the counterweight — a test
+watched failing against sabotaged real code has proven it can fail, and
+only earns a mock when the real dependency proves slow or external.
 
 ## Principle 1: Name the Break
 
@@ -149,15 +151,16 @@ BEFORE adding a mock or test helper:
 
 ## Tests Ship With the Implementation
 
-The TDD cycle — failing test, minimal implementation, refactor — is what
+The test-after cycle — implement, test, break, restore — is what
 "complete" means. Ship the tests the behavior needs and only those:
 trivial code and human prose earn none, and a test written to satisfy
 process costs maintenance forever.
 
 ## The Mutation Check
 
-Before finishing, mentally mutate the production code; at least one test
-should fail for each realistic mutation:
+Before finishing, actually apply each realistic mutation to the
+production code, one at a time, and run the tests (the BREAK step); at
+least one test should fail for each:
 
 - Wrong constant or argument
 - Wrong branch handler
@@ -166,7 +169,7 @@ should fail for each realistic mutation:
 - Missing validation for zero, empty, nil, unauthorized, or malformed input
 
 A mutation nothing catches marks the behavior as unprotected — or the
-test as tautological.
+test as tautological. Restore every mutation before you commit.
 
 ## Quick Reference
 
