@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# Resolve which model a superpowers role runs on.
+#
+# Usage:
+#   models [-C DIR] show                  resolved table and the files it came from
+#   models [-C DIR] levels                one `N=model` line per level, ascending
+#   models [-C DIR] level ROLE            the role's level, or `ask`
+#   models [-C DIR] model ROLE [LEVEL]    the model for ROLE (LEVEL overrides)
+#   models [-C DIR] model-for-level N     the model for level N
+#   models [-C DIR] ask-coding            per-plan | per-task | never
+#
+# Exit codes: 0 ok; 2 usage, config or lookup error; 3 the role is `ask` and
+# no LEVEL was given — ask your human partner, then pass their answer.
+#
+# Config layers, later wins: the bundled models.conf next to this script's
+# directory; ${XDG_CONFIG_HOME:-$HOME/.config}/superpowers/models.conf;
+# <repo-root>/.superpowers-models.conf; $SUPERPOWERS_MODELS_CONF.
+# -C DIR runs as if started in DIR (selects the project layer).
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+bundled="$here/../models.conf"
+
+die() { echo "models: $*" >&2; exit 2; }
+
+if [ "${1:-}" = "-C" ]; then
+  [ -d "${2:-}" ] || die "bad -C directory: ${2:-}"
+  cd "$2"
+  shift 2
+fi
+
+user_conf="${XDG_CONFIG_HOME:-$HOME/.config}/superpowers/models.conf"
+project_conf=""
+if root=$(git rev-parse --show-toplevel 2>/dev/null); then
+  project_conf="$root/.superpowers-models.conf"
+fi
+env_conf="${SUPERPOWERS_MODELS_CONF:-}"
+
+[ -f "$bundled" ] || die "bundled defaults missing: $bundled"
+if [ -n "$env_conf" ] && [ ! -f "$env_conf" ]; then
+  die "SUPERPOWERS_MODELS_CONF names a missing file: $env_conf"
+fi
+
+# Normalize one layer to `key=value` lines, validating as we go.
+normalize() {
+  local file=$1 n=0 line key value
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n + 1))
+    line=${line%$'\r'}
+    line=${line%%#*}
+    # trim
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [ -z "$line" ] && continue
+    case $line in
+      *=*) ;;
+      *) die "$file:$n: expected 'key = value', got: $line" ;;
+    esac
+    key=${line%%=*}
+    value=${line#*=}
+    key="${key%"${key##*[![:space:]]}"}"
+    value="${value#"${value%%[![:space:]]*}"}"
+    [ -n "$value" ] || die "$file:$n: empty value for '$key'"
+    case $key in
+      level.*)
+        [[ ${key#level.} =~ ^[1-9][0-9]*$ ]] || die "$file:$n: level must be a positive integer: $key"
+        [[ $value =~ ^[A-Za-z0-9._:/@-]+$ ]] || die "$file:$n: bad model name: $value"
+        ;;
+      role.*)
+        [[ ${key#role.} =~ ^[a-z][a-z0-9-]*$ ]] || die "$file:$n: bad role name: $key"
+        ;;
+      ask.coding)
+        case $value in
+          per-plan | per-task | never) ;;
+          *) die "$file:$n: ask.coding must be per-plan, per-task or never: $value" ;;
+        esac
+        ;;
+      *) die "$file:$n: unknown key: $key" ;;
+    esac
+    printf '%s=%s\n' "$key" "$value"
+  done <"$file"
+}
+
+merged=$(
+  normalize "$bundled"
+  [ -f "$user_conf" ] && normalize "$user_conf"
+  [ -n "$project_conf" ] && [ -f "$project_conf" ] && normalize "$project_conf"
+  [ -n "$env_conf" ] && normalize "$env_conf"
+  true
+) || exit 2
+
+# get KEY: last value wins; empty output when unset.
+get() {
+  printf '%s\n' "$merged" | awk -v k="$1" '
+    { i = index($0, "="); if (substr($0, 1, i - 1) == k) v = substr($0, i + 1) }
+    END { if (v != "") print v }'
+}
+
+level_numbers() {
+  printf '%s\n' "$merged" | sed -n 's/^level\.\([0-9]*\)=.*/\1/p' | sort -n -u
+}
+
+role_names() {
+  printf '%s\n' "$merged" | sed -n 's/^role\.\([^=]*\)=.*/\1/p' | awk '!seen[$0]++'
+}
+
+model_for_level() {
+  local m
+  [[ $1 =~ ^[1-9][0-9]*$ ]] || die "level must be a positive integer: $1"
+  m=$(get "level.$1")
+  [ -n "$m" ] || die "level $1 is not defined (defined: $(level_numbers | tr '\n' ' '))"
+  printf '%s\n' "$m"
+}
+
+# role_level ROLE: prints N or `ask`, following role-to-role references.
+role_level() {
+  local role=$1 depth=0 v
+  while :; do
+    v=$(get "role.$role")
+    [ -n "$v" ] || die "unknown role: $role (known: $(role_names | tr '\n' ' '))"
+    if [ "$v" = ask ]; then
+      echo ask
+      return
+    fi
+    if [[ $v =~ ^[1-9][0-9]*$ ]]; then
+      model_for_level "$v" >/dev/null
+      echo "$v"
+      return
+    fi
+    depth=$((depth + 1))
+    [ "$depth" -le 5 ] || die "role.$1 refers to roles in a loop"
+    role=$v
+  done
+}
+
+cmd=${1:-}
+[ -n "$cmd" ] || die "usage: models [-C DIR] show|levels|level ROLE|model ROLE [LEVEL]|model-for-level N|ask-coding"
+shift
+
+case $cmd in
+  show)
+    [ $# -eq 0 ] || die "usage: models show"
+    echo "Config layers (later wins):"
+    printf '  %-8s %s\n' bundled "$bundled"
+    for pair in "user:$user_conf" "project:$project_conf" "env:$env_conf"; do
+      label=${pair%%:*}
+      file=${pair#*:}
+      if [ -z "$file" ]; then
+        printf '  %-8s %s\n' "$label" "(none)"
+      elif [ -f "$file" ]; then
+        printf '  %-8s %s\n' "$label" "$file"
+      else
+        printf '  %-8s %s (missing)\n' "$label" "$file"
+      fi
+    done
+    echo "Levels:"
+    for n in $(level_numbers); do
+      printf '  %s = %s\n' "$n" "$(get "level.$n")"
+    done
+    echo "Roles:"
+    for r in $(role_names); do
+      l=$(role_level "$r")
+      if [ "$l" = ask ]; then
+        printf '  %-16s ask your human partner\n' "$r"
+      else
+        printf '  %-16s level %s -> %s\n' "$r" "$l" "$(model_for_level "$l")"
+      fi
+    done
+    echo "ask.coding = $(get ask.coding)"
+    ;;
+  levels)
+    [ $# -eq 0 ] || die "usage: models levels"
+    for n in $(level_numbers); do
+      printf '%s=%s\n' "$n" "$(get "level.$n")"
+    done
+    ;;
+  level)
+    [ $# -eq 1 ] || die "usage: models level ROLE"
+    role_level "$1"
+    ;;
+  model)
+    [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: models model ROLE [LEVEL]"
+    l=$(role_level "$1")
+    if [ $# -eq 2 ]; then
+      model_for_level "$2"
+    elif [ "$l" = ask ]; then
+      echo "models: role '$1' is 'ask': ask your human partner for a level ($(level_numbers | tr '\n' ' ' | sed 's/ $//')) and pass it as LEVEL" >&2
+      exit 3
+    else
+      model_for_level "$l"
+    fi
+    ;;
+  model-for-level)
+    [ $# -eq 1 ] || die "usage: models model-for-level N"
+    model_for_level "$1"
+    ;;
+  ask-coding)
+    [ $# -eq 0 ] || die "usage: models ask-coding"
+    v=$(get ask.coding)
+    echo "${v:-per-plan}"
+    ;;
+  *) die "unknown command: $cmd" ;;
+esac
