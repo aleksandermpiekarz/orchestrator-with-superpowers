@@ -15,7 +15,7 @@ You write test cases (pressure scenarios with subagents), watch them fail (basel
 
 **Core principle:** If you didn't watch an agent fail without the skill, you don't know if the skill teaches the right thing.
 
-**REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
+**Background:** this skill uses the red-green-refactor cycle of test-driven development (TDD) — watch it fail, make it pass, tighten. Code in this plugin is tested after implementation (superpowers:testing-after-implementation), but skills keep the baseline-first order: the only way to "break" a skill is to remove it, so the no-skill baseline run IS the break step, and it must happen before you write, or you have nothing to compare against.
 
 **Official guidance:** For Anthropic's official skill authoring best practices, see references/anthropic-best-practices.md. This document provides additional patterns and guidelines that complement the TDD-focused approach in this skill.
 
@@ -179,7 +179,7 @@ Edit skill without testing? Same violation.
 - Don't "adapt" while running tests
 - Delete means delete
 
-**REQUIRED BACKGROUND:** The superpowers:test-driven-development skill explains why this matters. Same principles apply to documentation.
+A skill written before its baseline has no proof it changes anything: the same reason a test never seen failing proves nothing (superpowers:testing-after-implementation).
 
 ## Testing All Skill Types
 

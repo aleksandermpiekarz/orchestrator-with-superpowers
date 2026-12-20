@@ -76,6 +76,10 @@ Subagent (general-purpose): "Fix tool-approval-race-conditions.test.ts failures"
 
 Multiple dispatch calls in one response = parallel execution. One per response = sequential.
 
+Give every dispatch an explicit model from superpowers:orchestrating-models:
+`explorer` for read-only investigation, the `implementer` level for agents
+that change code (ask your human partner per that skill if it's `ask`).
+
 ### 4. Review and Integrate
 
 When agents return:

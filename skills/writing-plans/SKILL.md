@@ -7,9 +7,16 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 ## Overview
 
-Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. DRY. YAGNI. Tests written after each implementation and proven able to fail (superpowers:testing-after-implementation). Frequent commits.
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
+
+**Who writes it:** planning is a `tech-lead` job. Use
+superpowers:orchestrating-models: if your session's model is below the
+tech-lead level and you can dispatch subagents, dispatch a tech-lead
+subagent (its model resolved, passed explicitly) to write the plan from the
+approved spec with this skill, then run the Self-Review below yourself. Wide
+code reading the plan needs goes to an `explorer`.
 
 **Context:** If working in an isolated worktree, it should have been created via the `superpowers:using-git-worktrees` skill at execution time.
 
@@ -43,10 +50,11 @@ independently testable deliverable.
 ## Step Granularity
 
 **Each step is one action with a checkable result:**
-- "Write the failing test" - step
-- "Run it to make sure it fails" - step
-- "Implement the minimal code to make the test pass" - step
-- "Run the tests and make sure they pass" - step
+- "Implement the code" - step
+- "Write the tests" - step
+- "Run them and make sure they pass" - step
+- "Break the code the tests guard and watch them fail" - step
+- "Restore and run the whole suite" - step
 - "Commit" - step
 
 ## Plan Document Header
@@ -94,6 +102,8 @@ owns the code, in that task's own step style.]
 ````markdown
 ### Task N: [Component Name]
 
+**Complexity:** [1|2|3] — [one line: why this level]
+
 **Files:**
 - Create: `exact/path/to/file.py`
 - Modify: `exact/path/to/existing.py`
@@ -105,7 +115,13 @@ owns the code, in that task's own step style.]
   and return types. A task's implementer sees only their own task; this
   block is how they learn the names and types neighboring tasks use.]
 
-- [ ] **Step 1: Write the failing test**
+- [ ] **Step 1: Implement `function(input: InputType) -> ResultType` in `exact/path/to/file.py`**
+
+One line on the approach when the signature and the tests leave a choice
+(which library call, which data structure); a code block only for an
+algorithm they do not determine.
+
+- [ ] **Step 2: Write the tests**
 
 ```python
 def test_specific_behavior():
@@ -113,23 +129,23 @@ def test_specific_behavior():
     assert result == expected
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `pytest tests/path/test.py::test_name -v`
-Expected: FAIL with "function not defined"
-
-- [ ] **Step 3: Implement `function(input: InputType) -> ResultType` in `exact/path/to/file.py`**
-
-One line on the approach when the signature and the test leave a choice
-(which library call, which data structure); a code block only for an
-algorithm they do not determine.
-
-- [ ] **Step 4: Run test to verify it passes**
+- [ ] **Step 3: Run them to verify they pass**
 
 Run: `pytest tests/path/test.py::test_name -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 4: Break the guarded code and verify the test fails**
+
+Sabotage: [the specific mutation — e.g. return `None` from `function`]
+Run: `pytest tests/path/test.py::test_name -v`
+Expected: FAIL with "assert None == expected". Restore the code.
+
+- [ ] **Step 5: Run the whole suite**
+
+Run: `pytest`
+Expected: PASS
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add tests/path/test.py src/path/file.py
@@ -145,6 +161,13 @@ of step carries what makes it unambiguous and nothing more:
 
 - **A test step:** the test's name and its assertions, as code, with the
   spec's exact values in them.
+- **A break step:** the sabotage that must make the test fail, and the
+  failure it should show.
+- **The Complexity line:** the level per superpowers:orchestrating-models'
+  recommendation table — 1 when the plan holds the complete code or the
+  change is 1–2 files fully specified; 2 for multi-file integration or a
+  prose spec; 3 for design judgment. It drives the coding-level
+  recommendation and `auto` mode, so set it honestly, task by task.
 - **A code step:** the exact signature (name, parameters, return type), the
   file it lives in, and the specific values the spec pins. The implementer
   writes the body. A body appears only for an algorithm the signature and
@@ -168,6 +191,8 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **2. Step scan:** Every step must let the implementer write exactly one reasonable thing, and no step may carry more than that: a line that decides nothing is a gap, a function body the signature and tests already determine is a transcript. Fix both.
 
+**2b. Complexity:** every task has a `**Complexity:**` line with a reason.
+
 **3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
 
 **4. Review Focus:** For each input class or failure mode the spec implies, is there a task whose tests exercise it? The five uncovered ones most likely to bite a person go in the Review Focus section, and each line there gets its test added to the owning task. An empty section means you checked and found none, not that you skipped the check.
@@ -190,6 +215,8 @@ them to review the plan and choose an execution method before implementation.
 
 - **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
 - **Native** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
+
+**Before the first task I'll ask your coding level (from your models config — e.g. 1 = haiku, 2 = sonnet, 3 = opus) with my recommendation, unless your config fixes it.**
 
 **For this plan I recommend <one of the two>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
 

@@ -24,6 +24,9 @@ judgment settles what neither answers. Record every decision in the ledger as
 going. A wrong ruling costs rework your human partner can see and undo; a
 session parked on a question costs their whole day and buys nothing.
 
+The coding-level question (Model Selection) is asked once, before Task 1,
+when your human partner's config says to ask — it is not a stop.
+
 Four things stop you, and only these: an irreversible or destructive
 operation; a security-sensitive action; a side effect outside this worktree
 that norms say you ask about first (a merge, a push to a shared branch, a
@@ -67,25 +70,25 @@ digraph process {
         "Dispatch implementer subagent (./implementer-prompt.md)" [shape=box];
         "Implementer asks questions?" [shape=diamond];
         "Answer questions, provide context" [shape=box];
-        "Implementer implements, tests, commits, self-reviews" [shape=box];
+        "Implementer implements, writes tests, breaks & restores, commits, self-reviews" [shape=box];
         "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" [shape=box];
         "Spec ✅ and quality approved?" [shape=diamond];
         "Fix loop: read references/fix-loop.md before every round" [shape=box];
         "Append completion to ledger, mark todo complete" [shape=box];
     }
 
-    "Setup: worktree, ledger check, read plan, pre-flight review" [shape=box];
+    "Setup: worktree, ledger check, read plan, pre-flight review, coding level" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Final review and finish: read references/final-review.md" [shape=box];
     "Final review clean: delete this plan's workspace" [shape=box];
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
-    "Setup: worktree, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Setup: worktree, ledger check, read plan, pre-flight review, coding level" -> "Dispatch implementer subagent (./implementer-prompt.md)";
     "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer asks questions?";
     "Implementer asks questions?" -> "Answer questions, provide context" [label="yes"];
-    "Answer questions, provide context" -> "Implementer implements, tests, commits, self-reviews";
-    "Implementer asks questions?" -> "Implementer implements, tests, commits, self-reviews" [label="no"];
-    "Implementer implements, tests, commits, self-reviews" -> "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)";
+    "Answer questions, provide context" -> "Implementer implements, writes tests, breaks & restores, commits, self-reviews";
+    "Implementer asks questions?" -> "Implementer implements, writes tests, breaks & restores, commits, self-reviews" [label="no"];
+    "Implementer implements, writes tests, breaks & restores, commits, self-reviews" -> "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)";
     "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" -> "Spec ✅ and quality approved?";
     "Spec ✅ and quality approved?" -> "Append completion to ledger, mark todo complete" [label="yes"];
     "Spec ✅ and quality approved?" -> "Fix loop: read references/fix-loop.md before every round" [label="no"];
@@ -143,40 +146,39 @@ ledger.
 
 ## Model Selection
 
-Use the least powerful model that can handle each role to conserve cost and increase speed.
+Every seat's model comes from superpowers:orchestrating-models — your human
+partner's configured roles and levels — never from taste or memory.
 
-**Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model. Most implementation tasks are mechanical when the plan is well-specified.
-
-**Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model.
-
-**Architecture and design tasks**: use the most capable available model.
-The final whole-branch review is one of these — dispatch it on the most
-capable available model, not the session default.
-
-**Review tasks**: choose the model with the same judgment, scaled to the
-diff's size, complexity, and risk. A small mechanical diff does not need the
-most capable model; a subtle concurrency change does. Scoped re-reviews of
-small fix diffs take a cheap-to-mid tier.
-
-**Fix-loop escalation (rounds 4-5)**: use a model at least one tier above
-the implementer that got stuck.
+- **At setup**, run that skill's `bash scripts/models show` by its absolute
+  path, from the working tree you're executing in. If the implementer role
+  is `ask` and the ledger has no `Coding level:` line, ask the coding-level
+  question exactly as orchestrating-models words it — once, before Task 1 —
+  and ledger the answer. This is the one question a running plan asks; it
+  is not a check-in.
+- **Implementer:** the coding level (in `auto`, the task's `**Complexity:**`
+  line) → `bash scripts/models model implementer LEVEL`, run by its absolute
+  path. If the implementer role is a fixed level, `bash scripts/models model implementer`
+  by its absolute path.
+- **Task reviewer and scoped re-reviewer:** `bash scripts/models model reviewer`
+  by its absolute path.
+- **Final whole-branch reviewer:** `bash scripts/models model final-reviewer`
+  by its absolute path.
+- **Explorer** (code reading you would otherwise do in your own context,
+  e.g. answering an implementer's NEEDS_CONTEXT): `bash scripts/models model explorer`
+  by its absolute path.
+- **Fix-loop rounds 4-5 and capability escalations:** implementer level + 1
+  (`bash scripts/models model-for-level N` by its absolute path), capped at
+  the highest configured level. Triage first, per orchestrating-models'
+  Escalation table: only capability failures go up a level.
 
 **Always specify the model explicitly when dispatching a subagent.** An
 omitted model inherits your session's model — often the most capable and
-most expensive — which silently defeats this section.
+most expensive — which silently defeats your human partner's configuration.
 
-**Turn count beats token price.** Wall-clock and context cost scale with how
-many turns a subagent takes, and the cheapest models routinely take 2-3× the
-turns on multi-step work — costing more overall. Use a mid-tier model as the
-floor for reviewers and for implementers working from prose descriptions.
-When the task's plan text contains the complete code to write, the
-implementation is transcription plus testing: use the cheapest tier for
-that implementer. Single-file mechanical fixes also take the cheapest tier.
-
-**Task complexity signals (implementation tasks):**
-- Touches 1-2 files with a complete spec → cheap model
-- Touches multiple files with integration concerns → standard model
-- Requires design judgment or broad codebase understanding → most capable model
+**Your human partner's level stands.** If they chose level 1 and a task
+fails on capability, escalate visibly and ledger it
+(`Task <N>: escalated 1→2 — capability — <one line>`); never quietly start
+a task above their level.
 
 ## The Task Loop
 
@@ -335,6 +337,7 @@ covers the whole-branch review, its single fix wave, and how you finish.
 |--------|---------|
 | "Close enough on spec compliance" | Reviewer found spec gaps = not done. Fix or hit the cap and adjudicate — those are the only exits. |
 | "I'll fix it myself, dispatching is overhead" | Controller fixes pollute your context and skip review. Resume the implementer. |
+| "This task looks hard, I'll use a stronger implementer than they chose" | Their coding level stands. Escalate on a capability failure, visibly, in the ledger. |
 | "One more round will converge" | Past the cap, rounds don't converge — the failure is structural. Adjudicate and route. |
 | "The reviewer will just find something new anyway" | Scoped re-reviews verify fixes; they cannot wander. New findings on untouched code go to the ledger, not the loop. |
 | "This finding is obviously wrong, I'll drop it" | You adjudicate only at the cap, and every ruling is a ledger entry. Silent discards are forbidden. |

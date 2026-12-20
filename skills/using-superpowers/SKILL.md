@@ -30,6 +30,14 @@ When multiple skills apply, process skills come first — they set the approach,
 - "Let's build X" → superpowers:brainstorming first, then implementation skills.
 - "Fix this bug" → superpowers:systematic-debugging first, then domain skills.
 
+## Models: Every Dispatch Has a Role
+
+Before you dispatch any subagent — an explorer to read code, a tech lead
+to plan, an implementer, a test writer, a reviewer — use
+superpowers:orchestrating-models to resolve its model from your human
+partner's configured levels, and pass that model explicitly. Implementation
+level is their call: that skill says when and how to ask.
+
 ## Red Flags
 
 These thoughts mean STOP—you're rationalizing:
