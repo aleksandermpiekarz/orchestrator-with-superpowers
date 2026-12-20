@@ -39,7 +39,9 @@ It starts from the moment you fire up your coding agent. As soon as it sees that
 
 Once it's teased a spec out of the conversation, it shows it to you in chunks short enough to actually read and digest. 
 
-After you've signed off on the design, your agent puts together an implementation plan that's clear enough for an enthusiastic junior engineer with poor taste, no judgement, no project context, and an aversion to testing to follow. It emphasizes true red/green TDD, YAGNI (You Aren't Gonna Need It), and DRY. 
+After you've signed off on the design, your agent puts together an implementation plan that's clear enough for an enthusiastic junior engineer with poor taste, no judgement, no project context, and an aversion to testing to follow. It emphasizes tests written after each implementation and proven able to fail (the code is broken on purpose to watch every test go red), YAGNI (You Aren't Gonna Need It), and DRY. The plan is written by a tech-lead seat on a strong model, and every task carries a complexity level. 
+
+Before coding starts it asks you for a **coding level** — 1 = haiku, 2 = sonnet, 3 = opus by default — and tells you which it recommends. Every subagent runs in a role with its own configured level: a cheap explorer reads code, a tech lead plans, reviewers review, implementers code at the level you chose. See [Model orchestration](#model-orchestration).
 
 Next up, once you say "go", it launches a *subagent-driven-development* process, having agents work through each engineering task, inspecting and reviewing their work, and continuing forward. It's not uncommon for your agent to work autonomously for a couple hours at a time without deviating from the plan you put together.
 
@@ -315,7 +317,9 @@ Restart any active Muse sessions after installing so the `SessionStart` hook tak
 
 4. **subagent-driven-development** or **executing-plans** - Activates with plan. Either dispatches a fresh subagent per task with a review after each (most thorough), or implements every task inline in the current session with one fresh review of the whole branch at the end (cheapest).
 
-5. **test-driven-development** - Activates during implementation. Enforces RED-GREEN-REFACTOR: write failing test, watch it fail, write minimal code, watch it pass, commit. Deletes code written before tests.
+5. **testing-after-implementation** - Activates during implementation. Implement, write tests from the spec, run green, break the guarded code and watch each test fail, restore, run the whole suite, commit.
+
+   Throughout, **orchestrating-models** picks every subagent's model from your configured role levels and asks you for the coding level before the first task.
 
 6. **requesting-code-review** - Activates on whole branches, milestones, or before merging. Reviews against plan, reports issues by severity. Critical issues block progress.
 
@@ -328,6 +332,36 @@ Restart any active Muse sessions after installing so the `SessionStart` hook tak
 Sometimes a session misbehaves: a skill fires when it shouldn't, stays silent when it should, or the agent ignores its plan, repeats work, or burns more tokens than you'd expect. Ask your coding agent to "figure out what went wrong with superpowers in this session" and it will invoke the **diagnosing-superpowers** skill. To examine an earlier session, name it: "figure out what went wrong with superpowers in session `<id>`".
 
 The skill reads the session transcript, reports what happened with line-level evidence, and, if you want, packages a scrubbed bundle for a bug report.
+
+## Model orchestration
+
+Each subagent seat has a role, each role a level, each level a model:
+
+| Role | Default level | Default model |
+|------|---------------|---------------|
+| explorer (reads code) | 1 | haiku |
+| tech-lead (designs, plans) | 3 | opus |
+| implementer | ask you | 1 haiku · 2 sonnet · 3 opus |
+| test-writer | = implementer | |
+| reviewer (per task) | 2 | sonnet |
+| final-reviewer (whole branch) | 3 | opus |
+
+Override any of it in `~/.config/superpowers/models.conf` (you) or
+`.superpowers-models.conf` at your repo root (project), one `key = value`
+per line:
+
+```
+level.1 = haiku
+level.2 = sonnet
+level.3 = opus
+role.implementer = ask      # or a fixed level, e.g. 2
+role.reviewer = 3
+ask.coding = per-plan       # per-plan | per-task | never
+```
+
+`skills/orchestrating-models/scripts/models show` prints the resolved
+table. The orchestration approach is adapted from
+[midego1/claude-orchestrate](https://github.com/midego1/claude-orchestrate) (MIT).
 
 ## Community
 
@@ -342,7 +376,10 @@ Superpowers is built by [Jesse Vincent](https://blog.fsck.com) and the rest of t
 ### Skills Library
 
 **Testing**
-- **test-driven-development** - RED-GREEN-REFACTOR cycle (includes `writing-good-tests.md` reference)
+- **testing-after-implementation** - Implement → test → break → restore (includes `writing-good-tests.md` reference)
+
+**Orchestration**
+- **orchestrating-models** - Roles (explorer, tech-lead, implementer, test-writer, reviewer, final-reviewer) → levels → models, the coding-level question, escalation
 
 **Debugging**
 - **systematic-debugging** - 4-phase root cause process (includes root-cause-tracing, defense-in-depth, condition-based-waiting techniques)

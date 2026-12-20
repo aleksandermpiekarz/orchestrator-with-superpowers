@@ -14,7 +14,7 @@ and a fresh reviewer on every task, each re-reading the codebase from zero.
 Inline execution pays for one context (yours) plus one reviewer at the end.
 What it gives up is a fresh context per task and a second pair of eyes per
 task. This skill keeps what those two things bought, by other means: the
-brief is the spec, the ledger is your memory, test-after (with its break step) is the per-task gate, and
+brief is the spec, the ledger is your memory, test-after is the per-task gate, and
 the final reviewer is the second pair of eyes.
 
 **Core principle:** The plan already did the thinking. Execute it exactly,
@@ -77,7 +77,7 @@ digraph process {
     subgraph cluster_per_task {
         label="Per Task";
         "task-start: brief + BASE; read the brief" [shape=box];
-        "Work the steps in order: implement, test, break, restore; run every verification, read every output" [shape=box];
+        "Work the steps in order: test-after, run every verification, read every output" [shape=box];
         "Step output matches plan's Expected?" [shape=diamond];
         "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [shape=box];
         "Commit as the plan's commit steps say" [shape=box];
@@ -93,13 +93,13 @@ digraph process {
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
     "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" -> "task-start: brief + BASE; read the brief";
-    "task-start: brief + BASE; read the brief" -> "Work the steps in order: implement, test, break, restore; run every verification, read every output";
-    "Work the steps in order: implement, test, break, restore; run every verification, read every output" -> "Step output matches plan's Expected?";
+    "task-start: brief + BASE; read the brief" -> "Work the steps in order: test-after, run every verification, read every output";
+    "Work the steps in order: test-after, run every verification, read every output" -> "Step output matches plan's Expected?";
     "Step output matches plan's Expected?" -> "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [label="no"];
-    "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" -> "Work the steps in order: implement, test, break, restore; run every verification, read every output";
+    "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" -> "Work the steps in order: test-after, run every verification, read every output";
     "Step output matches plan's Expected?" -> "Commit as the plan's commit steps say" [label="yes, last step"];
     "Commit as the plan's commit steps say" -> "Completion contract met?";
-    "Completion contract met?" -> "Work the steps in order: implement, test, break, restore; run every verification, read every output" [label="no - finish the task"];
+    "Completion contract met?" -> "Work the steps in order: test-after, run every verification, read every output" [label="no - finish the task"];
     "Completion contract met?" -> "task-done: run tests, ledger the result; mark todo complete" [label="yes"];
     "task-done: run tests, ledger the result; mark todo complete" -> "More tasks remain?";
     "More tasks remain?" -> "task-start: brief + BASE; read the brief" [label="yes"];
@@ -167,15 +167,10 @@ rulings made without one are provisional.
 before Task 1. It governs every step of every task below; a plan whose
 steps already list the break step does not exempt you from reading it.
 
-**Coding level:** you are the implementer here, so the coding level is
-your session's model. Run superpowers:orchestrating-models'
-`bash scripts/models show` by its absolute path, from the working tree you're executing in. If the
-implementer role is `ask` and the ledger has no `Coding level:` line, tell your human partner, once,
-before Task 1: which level your session model corresponds to, what the
-plan's Complexity lines recommend, and that a session on another model
-(or Subagent-driven, which sets the model per task) is the way to change
-it. Ledger `Coding level: session (<model>) — <their answer>`. Proceed on
-their answer.
+**Coding level:** your session's model is the implementer. If
+superpowers:orchestrating-models says `ask` and the ledger has no
+`Coding level:` line, tell your human partner once, before Task 1, your
+model's level vs. the plan's Complexity; ledger their answer.
 
 Before Task 1, scan the plan for conflicts between tasks. The plan's
 Interfaces blocks tell you where to look: for every task that consumes
@@ -212,8 +207,8 @@ never in a call of its own.
 The plan's steps are already in implement → test → break → restore
 order; follow them in that order under
 superpowers:testing-after-implementation, loaded at setup. The break step
-is a step, not a formality — a test that still passes against sabotaged
-code is a finding about the test, and you rewrite it before moving on.
+is not a formality — a test that passes against sabotaged code is a
+finding about the test.
 
 Every step that runs a command has an `Expected:` line. Run the command,
 read its output, and compare. Three outcomes:
@@ -272,8 +267,7 @@ by its absolute path, from the working tree you're executing in (MERGE_BASE = th
 `git merge-base main HEAD`) and review from the file it prints.
 
 **With a subagent tool:** dispatch the reviewer on the `final-reviewer`
-model (superpowers:orchestrating-models' `bash scripts/models model final-reviewer`,
-run by its absolute path) — the whole-branch review is a judgment task — using
+model (superpowers:orchestrating-models) — using
 superpowers:requesting-code-review's
 [code-reviewer.md](../requesting-code-review/code-reviewer.md), with the
 package path, the plan and spec paths, the plan's Review Focus section
@@ -285,12 +279,9 @@ explicitly; an omitted model inherits the session's, which may not be the
 one your human partner configured. This is the one fresh context the whole run buys. Do not
 skip it, and do not replace it with your own read of the diff.
 
-**Without a subagent tool:** read code-reviewer.md and perform that review
-yourself against the package, as a separate pass after the last task's
-ledger line. Write `Final review: self-review (no subagent tool)` to the
-ledger, and say so in your final message: a self-review by the author is
-weaker than a fresh reviewer, and your human partner decides whether that
-is enough before merge.
+**Without a subagent tool:** read
+[references/no-subagent-review.md](references/no-subagent-review.md) and
+follow it.
 
 Sort the findings before you act on any of them. The reviewer's severity
 labels are advice; the gate is yours. Its "Declined to judge" list is
@@ -311,11 +302,10 @@ because the spec was silent has graded the spec, not the effect. Then:
 
 Fix the Critical and Important findings yourself — you are the
 implementer here — in ONE pass. Each fix is verified by a test, not by a
-second reviewer: fix it, write the test that reproduces the finding,
-revert the fix and watch the test fail, restore, then run the whole
-suite. Record each in the ledger as
-`Final: fixed <finding> — <test name> BROKEN→RED→GREEN, suite <N>/<N>`. A
-fix whose test never failed against the reverted fix is not verified; a suite that is not
+second reviewer: fix, write the test reproducing the finding, revert
+the fix and watch it fail, restore, run the whole suite. Ledger each as
+`Final: fixed <finding> — <test name> RED→GREEN, suite <N>/<N>`. A fix
+whose test never failed is not verified; a suite that is not
 green after the pass means the pass is not over. Do not dispatch a
 re-review: it would re-read a diff whose covering tests already answer
 "addressed" and whose suite run already answers "broke nothing".
@@ -354,5 +344,5 @@ Use superpowers:finishing-a-development-branch.
 | "Tests should pass, the change was trivial" | "Should" is not evidence. The contract requires the command and its output. |
 | "Subagents are slow and expensive, I'll skip the final review too" | Inline already removed the per-task reviewers. One review of the whole branch is the floor, not the ceiling. |
 | "The reviewer said Minor, so it's Minor" | The label graded the spec's silence. Grade what the person gets. Re-grade, then gate. |
-| "The fix is obvious, no need to watch the test fail" | Reverting the fix and watching its test fail is the only proof the finding was real and is now gone. Without it you have a diff and a hope. |
+| "The fix is obvious, no need to watch the test fail" | The test failing on the reverted fix is the only proof the finding was real and is gone. |
 | "I'll fix the minors too while I'm in there" | Every minor you fix is a test, a fix, and a suite run your partner did not ask for. Ledger them; your partner decides. |
